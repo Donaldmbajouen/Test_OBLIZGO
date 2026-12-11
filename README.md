@@ -2,10 +2,6 @@
 
 Application web qui classe les clients par **montant encaissé** (transactions `Success`) sur la période de son choix : *Today*, *Yesterday*, *Last week*, *Last 28 days* ou deux dates au calendrier. Les clients `NOM` et `XXX - NOM` sont regroupés en un seul.
 
-| Desktop (1280 px) | Mobile (390 px) |
-|---|---|
-| ![Desktop](docs/screenshots/desktop-1280.png) | ![Mobile](docs/screenshots/mobile-390.png) |
-
 **Sommaire** : [Fonctionnalités](#fonctionnalités) · [Démarrage rapide](#démarrage-rapide) · [Utilisation](#utilisation) · [Configuration](#configuration) · [Règles métier](#règles-métier-et-hypothèses) · [Tests](#tests) · [Architecture](#architecture) · [Limites connues](#limites-connues-et-pistes-damélioration)
 
 ## Fonctionnalités
@@ -163,7 +159,7 @@ Le CSV est lu une seule fois au démarrage (3 à 4 s) et gardé en mémoire. Les
 │   └── requirements.txt
 ├── frontend/src/            # App, composants, client API, formatage, tests *.test.ts(x)
 ├── data/                    # CSV (non versionné) et aliases.json optionnel
-├── docs/                    # règles métier, captures d'écran
+├── docs/                    # règles métier
 ├── postman/                 # collection Postman
 ├── Dockerfile, docker-compose.yml, .env.example
 ├── run.sh, run.ps1          # démarrage sans Docker (Linux, Windows)
