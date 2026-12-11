@@ -1,0 +1,4 @@
+# Fins de ligne LF obligatoires pour les fichiers exécutés sous Linux / dans Docker.
+# Sinon Git sous Windows les convertit en CRLF et ils plantent.
+*.sh text eol=lf
+Dockerfile text eol=lf

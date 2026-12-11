@@ -1,0 +1,899 @@
+/* Tableau de bord Top clients.
+   Principes : un seul accent (bleu cobalt) réservé aux données ; les actions sont en encre ;
+   quatre surfaces seulement (barre d'outils, indicateurs, analyses, classement) ;
+   le classement est lui-même le graphique (barre de part en fond de chaque ligne). */
+
+/* ---- Police auto-hébergée (IBM Plex Sans, licence OFL) : même rendu partout, y compris hors ligne ---- */
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url("../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url("../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---- Thèmes ---- */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f3f4f6;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --line: #e2e5ea;
+  --ink: #0f1722;
+  --ink-contrast: #ffffff;
+  --muted: #566171; /* 5,6:1 sur le fond, 6,3:1 sur les surfaces */
+  --accent: #2447d0;
+  --bar: rgba(36, 71, 208, 0.1);
+  --track: #e8ebf0;
+  --up: #136c37;
+  --up-bg: rgba(19, 108, 55, 0.1);
+  --down: #b42318;
+  --down-bg: rgba(180, 35, 24, 0.09);
+  --warn: #6b4500;
+  --warn-bg: #fff4d6;
+  --warn-line: #e0a82e;
+  --info: #1d3a9c;
+  --info-bg: rgba(36, 71, 208, 0.08);
+  --orange: #e8772e;
+  --mtn: #e9bd2c;
+  --seg-soft: rgba(36, 71, 208, 0.38);
+  --logo-bar: #ffffff;
+  --shadow: 0 1px 2px rgba(15, 23, 34, 0.05);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0b0f15;
+  --surface: #131923;
+  --surface-2: #19212d;
+  --line: #232c3a;
+  --ink: #e8ecf2;
+  --ink-contrast: #0b0f15;
+  --muted: #98a4b5;
+  --accent: #8da4ff;
+  --bar: rgba(141, 164, 255, 0.14);
+  --track: #222b39;
+  --up: #4ade80;
+  --up-bg: rgba(74, 222, 128, 0.12);
+  --down: #ff8f86;
+  --down-bg: rgba(255, 143, 134, 0.12);
+  --warn: #f5c26b;
+  --warn-bg: rgba(245, 194, 107, 0.1);
+  --warn-line: #b98a2e;
+  --info: #b9c6ff;
+  --info-bg: rgba(141, 164, 255, 0.1);
+  --orange: #f08a4b;
+  --mtn: #e8c547;
+  --seg-soft: rgba(141, 164, 255, 0.4);
+  --logo-bar: #0b0f15;
+  --shadow: none;
+}
+
+/* ---- Base ---- */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.shell {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding-inline: 1rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Barre du haut ---- */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-height: 4rem;
+  padding-block: 0.5rem;
+}
+
+.logo {
+  flex: none;
+  color: var(--ink);
+}
+
+.topbar-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar-title h1 {
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.topbar-title p {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.badge {
+  order: 3;
+  flex: 0 0 100%; /* sur petit écran : sa propre ligne sous le titre */
+  width: fit-content;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--surface-2);
+}
+
+.page {
+  padding-block: 1rem 2rem;
+}
+
+/* ---- Barre d'outils : période, taille du classement ---- */
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
+  gap: 2px;
+  padding: 3px;
+  background: var(--track);
+  border-radius: 10px;
+}
+
+.segment {
+  min-height: 44px;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segment:hover {
+  color: var(--ink);
+}
+
+.segment[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ink-contrast);
+  font-weight: 600;
+}
+
+.limit {
+  align-self: flex-start;
+}
+
+.limit,
+.custom-range label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+input[type="date"],
+select {
+  min-width: 8rem;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.custom-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ink-contrast);
+}
+
+.button:disabled {
+  border-color: var(--line);
+  background: var(--track);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.field-error {
+  flex-basis: 100%;
+  color: var(--down);
+  font-weight: 600;
+}
+
+/* ---- Plage analysée ---- */
+.range {
+  margin: 1.1rem 0 0.75rem;
+}
+
+.range-main {
+  font-weight: 600;
+}
+
+.range-previous {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- Bandeaux ---- */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid currentColor;
+  border-radius: 8px;
+}
+
+.banner-info {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.banner-warning {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-left-color: var(--warn-line);
+}
+
+.banner-error {
+  background: var(--down-bg);
+  color: var(--down);
+}
+
+.banner .button {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+/* ---- Bande d'indicateurs : une seule surface, découpée par des filets ---- */
+.kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: 0.75rem;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.kpi {
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+}
+
+.kpi dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.kpi dd {
+  margin-top: 0.2rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.kpi-main,
+.kpi:last-child {
+  grid-column: 1 / -1;
+}
+
+.kpi-main dd {
+  font-size: clamp(1.8rem, 6vw, 2.3rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.kpi-note {
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ---- Variation par rapport à la période précédente ---- */
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.change-up {
+  background: var(--up-bg);
+  color: var(--up);
+}
+
+.change-down {
+  background: var(--down-bg);
+  color: var(--down);
+}
+
+.change-flat {
+  background: var(--track);
+  color: var(--muted);
+}
+
+/* ---- Analyses : deux barres proportionnelles ---- */
+.insights {
+  display: grid;
+  gap: 1px;
+  margin-top: 0.75rem;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.insight {
+  padding: 1rem;
+  background: var(--surface);
+}
+
+.insight h2 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.insight-sub {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.stack {
+  display: flex;
+  height: 10px;
+  margin-top: 0.9rem;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--track);
+}
+
+.stack > span {
+  height: 100%;
+}
+
+.seg-strong {
+  background: var(--accent);
+}
+
+.seg-soft {
+  background: var(--seg-soft);
+}
+
+.seg-track {
+  background: var(--track);
+}
+
+.seg-orange {
+  background: var(--orange);
+}
+
+.seg-mtn {
+  background: var(--mtn);
+}
+
+.stack > .seg-track {
+  background: transparent;
+}
+
+.legend {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.8rem;
+  font-size: 0.9rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.dot.seg-track {
+  background: var(--line);
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+.legend-label {
+  flex: 1;
+}
+
+.legend-value {
+  font-weight: 600;
+  text-align: right;
+}
+
+.legend-pct {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* ---- Classement ---- */
+.ranking {
+  margin-top: 1.5rem;
+}
+
+.ranking-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.ranking-head h2 {
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.ranking-head p {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* La barre de part est dessinée en fond de ligne. --w et --i viennent du composant.
+   @property permet d'animer --w : les barres se déploient une fois au chargement. */
+@property --w {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes bar-in {
+  from {
+    --w: 0%;
+  }
+}
+
+.ranking-table tbody tr {
+  background-image: linear-gradient(90deg, var(--bar) var(--w), transparent var(--w));
+}
+
+/* Sur une carte, la même part prend la forme d'un filet en bas : une dalle colorée serait trop lourde. */
+.client-card {
+  background-image: linear-gradient(90deg, var(--accent) var(--w), transparent var(--w));
+  background-repeat: no-repeat;
+  background-position: bottom left;
+  background-size: 100% 3px;
+}
+
+.ranking-table tbody tr,
+.client-card {
+  animation: bar-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 40ms);
+}
+
+.rank {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ranking-table tbody tr:first-child .rank,
+.client-card:first-child .rank {
+  color: var(--accent);
+}
+
+.client-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.aliases {
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.ranking-table {
+  display: none;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 0.92rem;
+}
+
+.ranking-table th,
+.ranking-table td {
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ranking-table th {
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.ranking-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ranking-table tbody tr:hover {
+  background-color: var(--surface-2);
+}
+
+.ranking-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ranking-table td:last-child,
+.ranking-table th:last-child {
+  white-space: nowrap;
+}
+
+.ranking-table .strong {
+  font-weight: 600;
+}
+
+.ranking-table td .change {
+  margin-top: 0.2rem;
+}
+
+/* Répartition Orange Money / MTN MoMo d'un client */
+.wallet {
+  min-width: 5.5rem;
+}
+
+.wallet-bar {
+  display: flex;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.wallet-orange {
+  background: var(--orange);
+}
+
+.wallet-mtn {
+  background: var(--mtn);
+}
+
+.wallet-text {
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.legend-orange {
+  border-bottom: 3px solid var(--orange);
+}
+
+.legend-mtn {
+  border-bottom: 3px solid var(--mtn);
+}
+
+/* Cartes (petits écrans) */
+.ranking-cards {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.client-card {
+  padding: 0.8rem 1rem 0.95rem;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.client-card-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "rank name" ". amount";
+  column-gap: 0.7rem;
+  align-items: baseline;
+}
+
+.client-card-head .rank {
+  grid-area: rank;
+  font-size: 1.1rem;
+}
+
+.client-card-head .client-name {
+  grid-area: name;
+}
+
+.client-amount {
+  grid-area: amount;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.client-amount .change {
+  margin-left: 0.3rem;
+  vertical-align: middle;
+}
+
+.client-card .aliases,
+.client-card .wallet {
+  margin-left: 1.75rem;
+}
+
+.client-card .wallet {
+  max-width: 12rem;
+  margin-top: 0.5rem;
+}
+
+.client-card-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.9rem;
+  margin: 0.55rem 0 0 1.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.client-card-details span {
+  white-space: nowrap;
+}
+
+/* ---- Vide, pied de page ---- */
+.empty {
+  margin-top: 0.75rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+.empty-hint {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.footer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* ---- Squelette de chargement ---- */
+.skeleton {
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--track) 25%, var(--surface-2) 50%, var(--track) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite linear;
+}
+
+.skeleton-kpis {
+  height: 8.5rem;
+  margin-top: 0.75rem;
+}
+
+.skeleton-insights {
+  height: 9rem;
+  margin-top: 0.75rem;
+}
+
+.skeleton-table {
+  height: 20rem;
+  margin-top: 1.5rem;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---- Écrans moyens (à partir de 640 px) ---- */
+@media (min-width: 640px) {
+  .shell {
+    padding-inline: 1.5rem;
+  }
+
+  .badge {
+    order: 0;
+    flex: none;
+  }
+
+  .toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .segmented {
+    grid-template-columns: repeat(5, auto);
+  }
+
+  .segment {
+    padding-inline: 0.9rem;
+  }
+
+  .custom-range {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .kpis {
+    grid-template-columns: 1.7fr 1fr 1fr 1fr;
+  }
+
+  .kpi-main,
+  .kpi:last-child {
+    grid-column: auto;
+  }
+
+  .insights {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ranking-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---- Grands écrans (à partir de 1024 px) : tableau à la place des cartes ---- */
+@media (min-width: 1024px) {
+  .ranking-table {
+    display: table;
+  }
+
+  .ranking-cards {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ranking-table tbody tr,
+  .client-card,
+  .skeleton {
+    animation: none;
+  }
+}

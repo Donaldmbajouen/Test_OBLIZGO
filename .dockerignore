@@ -1,0 +1,12 @@
+# Le CSV est monté en volume, jamais copié dans l'image
+data/
+.git
+.env
+.venv
+venv
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+**/dist
+postman/
+docs/

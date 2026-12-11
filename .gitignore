@@ -1,0 +1,16 @@
+# Données : le CSV ne doit pas être commité
+data/*.csv
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / front
+node_modules/
+dist/
+
+# Local
+.env

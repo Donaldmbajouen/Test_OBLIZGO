@@ -1,0 +1,531 @@
+{
+  "info": {
+    "name": "Top clients API",
+    "description": "Lancer l'application (docker compose up) puis exécuter la collection. Les requêtes de périodes utilisent reference_date={{refDate}} pour des résultats stables. Le cas 503 (CSV absent) n'est pas couvert ici : il se teste en retirant le CSV (voir tests pytest).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "refDate",
+      "value": "2026-12-11"
+    }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Champs présents : status, version, timezone, reference_date, data_path, data_file_found, data_loaded', function () {",
+                  "    pm.expect(pm.response.json()).to.include.all.keys('status', 'version', 'timezone', 'reference_date', 'data_path', 'data_file_found', 'data_loaded');",
+                  "});",
+                  "pm.test('status = ok', function () { pm.expect(pm.response.json().status).to.eql('ok'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Meta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Champs présents : coverage_start, coverage_end, success_transactions, clients, periods, timezone, reference_date, reference_date_active', function () {",
+                  "    pm.expect(pm.response.json()).to.include.all.keys('coverage_start', 'coverage_end', 'success_transactions', 'clients', 'periods', 'timezone', 'reference_date', 'reference_date_active');",
+                  "});",
+                  "pm.test('5 périodes proposées', function () { pm.expect(pm.response.json().periods.length).to.eql(5); });",
+                  "pm.test('reference_date_active est un booléen', function () { pm.expect(pm.response.json().reference_date_active).to.be.a('boolean'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "meta"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Meta avec reference_date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Date de référence forcée par le paramètre', function () {",
+                  "    var body = pm.response.json();",
+                  "    pm.expect(body.reference_date).to.eql(pm.collectionVariables.get('refDate'));",
+                  "    pm.expect(body.reference_date_active).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meta?reference_date={{refDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "meta"
+              ],
+              "query": [
+                {
+                  "key": "reference_date",
+                  "value": "{{refDate}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Top clients",
+      "item": [
+        {
+          "name": "Today",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Champs présents : period, totals, clients, generated_at', function () {",
+                  "    pm.expect(pm.response.json()).to.include.all.keys('period', 'totals', 'clients', 'generated_at');",
+                  "});",
+                  "pm.test('Libellé de période : Today', function () { pm.expect(pm.response.json().period.label).to.eql('Today'); });",
+                  "pm.test('Au plus 5 clients, triés par montant décroissant', function () {",
+                  "    var clients = pm.response.json().clients;",
+                  "    pm.expect(clients.length).to.be.at.most(5);",
+                  "    for (var i = 1; i < clients.length; i++) { pm.expect(clients[i - 1].amount).to.be.at.least(clients[i].amount); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/top-clients?period=today&reference_date={{refDate}}&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "top-clients"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "today"
+                },
+                {
+                  "key": "reference_date",
+                  "value": "{{refDate}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Yesterday",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Champs présents : period, totals, clients, generated_at', function () {",
+                  "    pm.expect(pm.response.json()).to.include.all.keys('period', 'totals', 'clients', 'generated_at');",
+                  "});",
+                  "pm.test('Libellé de période : Yesterday', function () { pm.expect(pm.response.json().period.label).to.eql('Yesterday'); });",
+                  "pm.test('Au plus 5 clients, triés par montant décroissant', function () {",
+                  "    var clients = pm.response.json().clients;",
+                  "    pm.expect(clients.length).to.be.at.most(5);",
+                  "    for (var i = 1; i < clients.length; i++) { pm.expect(clients[i - 1].amount).to.be.at.least(clients[i].amount); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/top-clients?period=yesterday&reference_date={{refDate}}&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "top-clients"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "yesterday"
+                },
+                {
+                  "key": "reference_date",
+                  "value": "{{refDate}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Last week",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Champs présents : period, totals, clients, generated_at', function () {",
+                  "    pm.expect(pm.response.json()).to.include.all.keys('period', 'totals', 'clients', 'generated_at');",
+                  "});",
+                  "pm.test('Libellé de période : Last week', function () { pm.expect(pm.response.json().period.label).to.eql('Last week'); });",
+                  "pm.test('Au plus 5 clients, triés par montant décroissant', function () {",
+                  "    var clients = pm.response.json().clients;",
+                  "    pm.expect(clients.length).to.be.at.most(5);",
+                  "    for (var i = 1; i < clients.length; i++) { pm.expect(clients[i - 1].amount).to.be.at.least(clients[i].amount); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/top-clients?period=last_week&reference_date={{refDate}}&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "top-clients"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "last_week"
+                },
+                {
+                  "key": "reference_date",
+                  "value": "{{refDate}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Last 28 days",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Champs présents : period, totals, clients, generated_at', function () {",
+                  "    pm.expect(pm.response.json()).to.include.all.keys('period', 'totals', 'clients', 'generated_at');",
+                  "});",
+                  "pm.test('Libellé de période : Last 28 days', function () { pm.expect(pm.response.json().period.label).to.eql('Last 28 days'); });",
+                  "pm.test('Au plus 5 clients, triés par montant décroissant', function () {",
+                  "    var clients = pm.response.json().clients;",
+                  "    pm.expect(clients.length).to.be.at.most(5);",
+                  "    for (var i = 1; i < clients.length; i++) { pm.expect(clients[i - 1].amount).to.be.at.least(clients[i].amount); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/top-clients?period=last_28_days&reference_date={{refDate}}&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "top-clients"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "last_28_days"
+                },
+                {
+                  "key": "reference_date",
+                  "value": "{{refDate}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Custom (novembre 2026)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Champs présents : period, totals, clients, generated_at', function () {",
+                  "    pm.expect(pm.response.json()).to.include.all.keys('period', 'totals', 'clients', 'generated_at');",
+                  "});",
+                  "pm.test('Période personnalisée du 2026-11-01 au 2026-11-30 inclus', function () {",
+                  "    var period = pm.response.json().period;",
+                  "    pm.expect(period.label).to.eql('Custom');",
+                  "    pm.expect(period.start).to.include('2026-11-01T00:00:00');",
+                  "    pm.expect(period.end).to.include('2026-12-01T00:00:00');  // fin exclusive = lendemain de `end`",
+                  "});",
+                  "pm.test('Pas de comparaison pour une période personnalisée', function () { pm.expect(pm.response.json().comparison).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/top-clients?period=custom&start=2026-11-01&end=2026-11-30&reference_date={{refDate}}&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "top-clients"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "custom"
+                },
+                {
+                  "key": "start",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "end",
+                  "value": "2026-11-30"
+                },
+                {
+                  "key": "reference_date",
+                  "value": "{{refDate}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Erreurs 422",
+      "item": [
+        {
+          "name": "Custom inversé (début > fin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 422', function () { pm.response.to.have.status(422); });",
+                  "pm.test('Corps {\"detail\": \"...\"} homogène', function () {",
+                  "    var body = pm.response.json();",
+                  "    pm.expect(Object.keys(body)).to.eql(['detail']);",
+                  "    pm.expect(body.detail).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/top-clients?period=custom&start=2026-11-30&end=2026-11-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "top-clients"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "custom"
+                },
+                {
+                  "key": "start",
+                  "value": "2026-11-30"
+                },
+                {
+                  "key": "end",
+                  "value": "2026-11-01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Limit = 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 422', function () { pm.response.to.have.status(422); });",
+                  "pm.test('Corps {\"detail\": \"...\"} homogène', function () {",
+                  "    var body = pm.response.json();",
+                  "    pm.expect(Object.keys(body)).to.eql(['detail']);",
+                  "    pm.expect(body.detail).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/top-clients?period=today&limit=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "top-clients"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "today"
+                },
+                {
+                  "key": "limit",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Period invalide",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut HTTP 422', function () { pm.response.to.have.status(422); });",
+                  "pm.test('Corps {\"detail\": \"...\"} homogène', function () {",
+                  "    var body = pm.response.json();",
+                  "    pm.expect(Object.keys(body)).to.eql(['detail']);",
+                  "    pm.expect(body.detail).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/top-clients?period=last_year",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "top-clients"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "last_year"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

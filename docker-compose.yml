@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # CSV en lecture seule : déposer le fichier dans ./data/transactions.csv
+      - ./data:/app/data:ro
+    environment:
+      DATA_PATH: /app/data/transactions.csv
+      ALIASES_PATH: /app/data/aliases.json
+      APP_TIMEZONE: ${APP_TIMEZONE:-Africa/Douala}
+      REFERENCE_DATE: ${REFERENCE_DATE:-}
+      TOP_LIMIT_DEFAULT: ${TOP_LIMIT_DEFAULT:-10}
+    restart: unless-stopped
